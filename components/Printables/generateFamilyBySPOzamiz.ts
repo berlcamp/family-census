@@ -100,16 +100,19 @@ export const generateFamilyBySPOzamiz = async (
         const husband = f.husband_name?.trim() || ''
         const wife = f.wife_name?.trim() || ''
 
-        const head =
-          husband ||
-          wife ||
-          f.family_members?.find((m: any) => m.fullname)?.fullname ||
-          null
+        const firstMember = f.family_members?.find((m: any) => m.fullname)
+        const head = husband || wife || firstMember?.fullname || null
+        // Is the head an AP member? (used for the (M) mark)
+        const headIsAp = husband
+          ? f.is_husband_ap_member === true
+          : wife
+            ? f.is_wife_ap_member === true
+            : firstMember?.is_ap_member === true
 
         // 4. Skip unknown heads
         if (!head || head.trim().toUpperCase() === 'UNKNOWN') return
 
-        sortedFamilies.push({ ...f, head })
+        sortedFamilies.push({ ...f, head, headIsAp })
       })
     })
 
@@ -123,18 +126,22 @@ export const generateFamilyBySPOzamiz = async (
       const wife = f.wife_name?.trim() || null
       const members = f.family_members || []
 
-      const head = f.head
+      // Add (M) after the name of an AP member
+      const mark = (name: string, isAp: boolean) =>
+        isAp ? `${name.toUpperCase()} (M)` : name.toUpperCase()
 
       const memberList: string[] = []
-      if (husband) memberList.push(husband.toUpperCase())
-      if (wife) memberList.push(wife.toUpperCase())
+      if (husband)
+        memberList.push(mark(husband, f.is_husband_ap_member === true))
+      if (wife) memberList.push(mark(wife, f.is_wife_ap_member === true))
       members.forEach((m: any) => {
-        if (m.fullname) memberList.push(m.fullname.toUpperCase())
+        if (m.fullname)
+          memberList.push(mark(m.fullname, m.is_ap_member === true))
       })
 
       tableRows.push({
         iterator,
-        name: head.toUpperCase(),
+        name: mark(f.head, f.headIsAp),
         members: memberList.join('\n'),
         signature: '',
         ap: iterator,
