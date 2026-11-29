@@ -178,7 +178,7 @@ export const generateFamilyBySPOzamizCong = async (
       [
         {
           content:
-            'This is to acknowledge the receipt of the Pamaskong Handog 2025 food packs.',
+            'This is to acknowledge the receipt of the Pamaskong Handog 2026 food packs.',
           colSpan: 5,
           styles: {
             halign: 'left',

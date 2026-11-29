@@ -183,7 +183,7 @@ export const generateFamilyBySPOzamiz = async (
       [
         {
           content:
-            'This is to acknowledge the receipt of the Pamaskong Handog 2025 food packs.',
+            'This is to acknowledge the receipt of the Pamaskong Handog 2026 food packs.',
           colSpan: 5,
           styles: {
             halign: 'left',
@@ -256,7 +256,7 @@ export const generateFamilyBySPOzamiz = async (
 
         // Part 2b: "H"
         doc.setFontSize(10)
-        const text2b = 'PAMASKONG HANDOG 2025'
+        const text2b = 'PAMASKONG HANDOG 2026'
         const w2b = doc.getTextWidth(text2b)
 
         // Part 2c: "ANDO"
