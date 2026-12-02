@@ -46,6 +46,8 @@ Required `NEXT_PUBLIC_` vars: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `RESEND_KEY`,
 
 Server-only: `SUPABASE_SERVICE_ROLE_KEY` — used by `lib/supabase/admin.ts` from `app/api/*` routes only. Never prefix it with `NEXT_PUBLIC_` (that ships it to the browser).
 
+Server-only: `ADM_SUPABASE_URL`, `ADM_SUPABASE_ANON_KEY` — a second Supabase project holding `public.adm_service_providers`, read by `app/api/adm-service-providers`. `asenso.families.adm_sp_id` and `asenso.voters.sp_id` are ids in that table (not `asenso.service_providers.id`).
+
 ### Data Import/Export
 
 Excel import/export via `xlsx` and `papaparse`. PDF generation via `jspdf` + `jspdf-autotable`. Printable components live in `components/Printables/`.

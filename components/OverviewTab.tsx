@@ -299,18 +299,22 @@ export const OverviewTab = () => {
                       >
                         AR (Ozamiz Cong)
                       </Button>
-                      <Button
-                        onClick={() =>
-                          generateFamilyBySPGuideOzamiz(
-                            location?.name,
-                            location?.address
-                          )
-                        }
-                        variant="outline"
-                        size="xs"
-                      >
-                        AR (Ozamiz SP Guide)
-                      </Button>
+                      {/* families.adm_sp_id is filled for Ozamiz City only */}
+                      {location.address.trim().toUpperCase() ===
+                        'OZAMIZ CITY' && (
+                        <Button
+                          onClick={() =>
+                            generateFamilyBySPGuideOzamiz(
+                              location?.name,
+                              location?.address
+                            )
+                          }
+                          variant="outline"
+                          size="xs"
+                        >
+                          AR (Ozamiz SP Guide)
+                        </Button>
+                      )}
                     </>
                   )}
                   {owner && (

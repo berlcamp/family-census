@@ -1,13 +1,46 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { authFetch } from '@/app/(auth)/ap-members/authFetch'
 import { supabase } from '@/lib/supabase/client'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 
+/** "LASTNAME, FIRSTNAME MIDDLENAME", the same format as service_providers.name. */
+const admSpName = (p: any) => {
+  const last = p.lastname?.trim() || ''
+  const rest = [p.firstname?.trim(), p.middlename?.trim()]
+    .filter(Boolean)
+    .join(' ')
+  return [last, rest].filter(Boolean).join(', ')
+}
+
+/**
+ * Families grouped by their own SP: asenso.families.adm_sp_id, which is the
+ * husband's (else the wife's) voters.sp_id = public.adm_service_providers.id
+ * in the other project (supabase/families_adm_sp_id_ozamiz.sql). SP names
+ * come from /api/adm-service-providers.
+ */
 export const generateFamilyBySPGuideOzamiz = async (
   locationName: string,
   locationAddress: string
 ) => {
   if (!locationName) return
+  // families.adm_sp_id is only filled for Ozamiz City families.
+  if (locationAddress?.trim().toUpperCase() !== 'OZAMIZ CITY') {
+    alert('This report is for Ozamiz City barangays only.')
+    return
+  }
+
+  let admById: Map<number, string>
+  try {
+    const { providers } = await authFetch('/api/adm-service-providers')
+    admById = new Map(
+      (providers as any[]).map((p) => [Number(p.id), admSpName(p)])
+    )
+  } catch (e) {
+    console.error(e)
+    alert(`Could not load the SP list: ${(e as Error).message}`)
+    return
+  }
 
   // Fetch all households
   const { data: households, error } = await supabase
@@ -15,13 +48,9 @@ export const generateFamilyBySPGuideOzamiz = async (
     .select(
       `
       id,
-      sp_id,
-      service_providers (
-        id,
-        name
-      ),
       families (
         id,
+        adm_sp_id,
         all_nr,
         husband_name,
         wife_name,
@@ -41,7 +70,6 @@ export const generateFamilyBySPGuideOzamiz = async (
     )
     .eq('barangay', locationName)
     .eq('address', locationAddress)
-    .order('sp_id', { ascending: true })
     .order('id', { ascending: true })
 
   if (error || !households) {
@@ -56,75 +84,79 @@ export const generateFamilyBySPGuideOzamiz = async (
   })
   doc.setFontSize(10)
 
-  // Separate households with SP and without SP
-  const assignedHouseholds = households.filter((h) => h.sp_id)
-  const unassignedHouseholds = households.filter((h) => !h.sp_id)
-
-  // Group assigned households by SP name
-  const spGroups: Record<string, any[]> = {}
-  assignedHouseholds.forEach((h: any) => {
-    const spName = h.service_providers?.name?.trim() || 'UNKNOWN'
-    if (!spGroups[spName]) spGroups[spName] = []
-    spGroups[spName].push(h)
+  // Group families by their own SP (families.adm_sp_id)
+  const spGroups = new Map<number, any[]>()
+  const unassignedFamilies: any[] = []
+  households.forEach((h: any) => {
+    ;(h.families || []).forEach((f: any) => {
+      const spId = f.adm_sp_id == null ? null : Number(f.adm_sp_id)
+      if (spId == null) {
+        unassignedFamilies.push(f)
+        return
+      }
+      if (!spGroups.has(spId)) spGroups.set(spId, [])
+      spGroups.get(spId)!.push(f)
+    })
   })
 
-  const spNames = Object.keys(spGroups).sort((a, b) => a.localeCompare(b))
+  const spLabel = (spId: number) =>
+    admById.get(spId) || `SP #${spId} (NOT IN SP LIST)`
+  const spIds = [...spGroups.keys()].sort(
+    (a, b) => spLabel(a).localeCompare(spLabel(b)) || a - b
+  )
   const tableRows: any[] = []
   let iterator = 1
 
-  // Function to process households and add to tableRows
-  const processHouseholds = (householdList: any[], spLabel?: string) => {
-    if (householdList.length === 0) return
-    if (spLabel) {
+  // Function to process families and add to tableRows
+  const processFamilies = (familyList: any[], label?: string) => {
+    if (familyList.length === 0) return
+    const sortedFamilies: any[] = []
+    familyList.forEach((f: any) => {
+      // 1. Skip if all_nr is true
+      if (f.all_nr === true) return
+
+      // 2. Determine AP-membership using SQL-equivalent logic
+      const hasApHusband = f.is_husband_ap_member === true
+      const hasApWife = f.is_wife_ap_member === true
+      const hasApMember =
+        Array.isArray(f.family_members) &&
+        f.family_members.some((m: any) => m.is_ap_member === true)
+
+      const isApFamily = hasApHusband || hasApWife || hasApMember
+
+      //  Only push families that have at least one AP member
+      if (!isApFamily) return
+
+      // 3. Determine family head
+      const husband = f.husband_name?.trim() || ''
+      const wife = f.wife_name?.trim() || ''
+
+      const head =
+        husband ||
+        wife ||
+        f.family_members?.find((m: any) => m.fullname)?.fullname ||
+        null
+
+      // 4. Skip unknown heads
+      if (!head || head.trim().toUpperCase() === 'UNKNOWN') return
+
+      sortedFamilies.push({ ...f, head })
+    })
+
+    // Skip SP if it has no families
+    if (sortedFamilies.length === 0) return
+
+    if (label) {
       // SP header row (bold, no number)
       tableRows.push({
         iterator: '',
-        name: spLabel.toUpperCase(),
+        name: label.toUpperCase(),
         members: '',
         signature: '',
         ap: iterator,
         isSP: true
       })
     }
-
-    const sortedFamilies: any[] = []
-    householdList.forEach((h) => {
-      const families = h.families || []
-      families.forEach((f: any) => {
-        // 1. Skip if all_nr is true
-        if (f.all_nr === true) return
-
-        // 2. Determine AP-membership using SQL-equivalent logic
-        const hasApHusband = f.is_husband_ap_member === true
-        const hasApWife = f.is_wife_ap_member === true
-        const hasApMember =
-          Array.isArray(f.family_members) &&
-          f.family_members.some((m: any) => m.is_ap_member === true)
-
-        const isApFamily = hasApHusband || hasApWife || hasApMember
-
-        //  Only push families that have at least one AP member
-        if (!isApFamily) return
-
-        // 3. Determine family head
-        const husband = f.husband_name?.trim() || ''
-        const wife = f.wife_name?.trim() || ''
-
-        const head =
-          husband ||
-          wife ||
-          f.family_members?.find((m: any) => m.fullname)?.fullname ||
-          null
-
-        // 4. Skip unknown heads
-        if (!head || head.trim().toUpperCase() === 'UNKNOWN') return
-
-        sortedFamilies.push({ ...f, head })
-      })
-    })
-
-    // Skip SP if it has no families
-    if (sortedFamilies.length === 0) return
 
     sortedFamilies.sort((a, b) => a.head.localeCompare(b.head))
 
@@ -152,11 +184,11 @@ export const generateFamilyBySPGuideOzamiz = async (
     })
   }
 
-  // Process households with SP first
-  spNames.forEach((spName) => processHouseholds(spGroups[spName], spName))
+  // Process families with SP first
+  spIds.forEach((spId) => processFamilies(spGroups.get(spId)!, spLabel(spId)))
 
-  // Process UNASSIGNED households at the bottom
-  processHouseholds(unassignedHouseholds, 'UNASSIGNED')
+  // Process UNASSIGNED families at the bottom
+  processFamilies(unassignedFamilies, 'UNASSIGNED')
 
   autoTable(doc, {
     startY: 14,
