@@ -154,7 +154,7 @@ export const generateFamilyBySPGuideOzamiz = async (
     if (label) {
       // SP header row (bold, no number)
       tableRows.push({
-        iterator: '',
+        iterator: 'SP',
         name: label.toUpperCase(),
         members: '',
         signature: '',
@@ -197,7 +197,7 @@ export const generateFamilyBySPGuideOzamiz = async (
 
   autoTable(doc, {
     startY: 14,
-    head: [['#', 'Head of Family', 'Members']],
+    head: [['#', '', 'Members']],
     body: tableRows.map((r) => [r.iterator, r.name, r.members]),
     theme: 'plain',
     styles: {
@@ -209,9 +209,11 @@ export const generateFamilyBySPGuideOzamiz = async (
     },
     columnStyles: { 2: { cellWidth: 70 }, 3: { cellWidth: 35 } },
     didParseCell: function (data) {
+      if (data.section !== 'body') return
       const row = tableRows[data.row.index]
       if (!row.isSP && data.column.index === 2) data.cell.styles.fontSize = 7
-      if (row.isSP && data.column.index === 1)
+      // SP row: "SP" in the # column and the SP name, both bold
+      if (row.isSP && data.column.index <= 1)
         data.cell.styles.fontStyle = 'bold'
     },
     headStyles: {
