@@ -5,13 +5,18 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 
 /** "LASTNAME, FIRSTNAME MIDDLENAME", the same format as service_providers.name. */
-const admSpName = (p: any) => {
-  const last = p.lastname?.trim() || ''
-  const rest = [p.firstname?.trim(), p.middlename?.trim()]
-    .filter(Boolean)
-    .join(' ')
-  return [last, rest].filter(Boolean).join(', ')
+const formatName = (last?: string, first?: string, middle?: string) => {
+  const rest = [first?.trim(), middle?.trim()].filter(Boolean).join(' ')
+  return [last?.trim(), rest].filter(Boolean).join(', ')
 }
+
+/** The replacement SP's name when the SP was replaced, else the SP's own. */
+const admSpName = (p: any) =>
+  formatName(
+    p.replacement_lastname,
+    p.replacement_firstname,
+    p.replacement_middlename
+  ) || formatName(p.lastname, p.firstname, p.middlename)
 
 /**
  * Families grouped by their own SP: asenso.families.adm_sp_id, which is the
