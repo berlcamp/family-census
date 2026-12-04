@@ -1,0 +1,82 @@
+/* ---------------------------------------------------------------------------
+   The car-rental "banking app" look, scoped to /catadman-sp: a deep blue hero
+   that a pale content sheet slides up over, big rounded white cards, one blue
+   for anything you can press. Light-only on purpose.
+   --------------------------------------------------------------------------- */
+.cm-root {
+  --brand-950: #071d4f;
+  --brand-800: #0f3a9e;
+  --brand-600: #1f5fe0;
+  --brand-400: #4f8bff;
+  --sheet: #f3f6fb;
+  color-scheme: light;
+  background: var(--sheet);
+  color: #0f172a;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cm-root .brand-gradient {
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in oklab, var(--brand-400) 55%, transparent) 0%, transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in oklab, var(--brand-950) 70%, transparent) 0%, transparent 70%),
+    linear-gradient(160deg, var(--brand-950) 0%, var(--brand-800) 45%, var(--brand-600) 100%);
+}
+
+.cm-root .sheet {
+  background: var(--sheet);
+}
+
+@media (min-width: 768px) {
+  .cm-root.screen-page {
+    background:
+      radial-gradient(70% 60% at 100% 0%, color-mix(in oklab, var(--brand-400) 45%, transparent) 0%, transparent 60%),
+      radial-gradient(60% 60% at 0% 100%, color-mix(in oklab, var(--brand-950) 70%, transparent) 0%, transparent 70%),
+      linear-gradient(160deg, var(--brand-950) 0%, var(--brand-800) 50%, var(--brand-600) 100%);
+    background-attachment: fixed;
+  }
+  .cm-root.screen-page .screen-hero {
+    background: none;
+  }
+}
+
+.cm-root .cta-gradient {
+  background: linear-gradient(135deg, var(--brand-800) 0%, var(--brand-600) 100%);
+}
+
+.cm-root .tabular {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@keyframes cm-rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.cm-root .rise-in { animation: cm-rise-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* A native select that looks like our fields, with our own chevron. */
+.cm-root select.cm-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem;
+  padding-right: 2.5rem;
+}
+
+@keyframes cm-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.cm-root .skeleton {
+  background: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 50%, #e2e8f0 100%);
+  background-size: 200% 100%;
+  animation: cm-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-root .rise-in,
+  .cm-root .skeleton { animation: none; }
+}
