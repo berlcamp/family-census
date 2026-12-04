@@ -143,9 +143,9 @@ export async function GET(request: NextRequest) {
 /**
  * PATCH { voterId, spId } -> { voter, familiesUpdated }
  * Sets asenso.voters.sp_id (spId null = NO SP). Then every family of the
- * barangay this voter belongs to (as husband, wife or family member) whose
- * family-card SP (families.adm_sp_id) is the voter's OLD sp_id gets the new
- * one too.
+ * barangay that lists this voter in its family_members (voter_id match; not
+ * as husband/wife) and whose family-card SP (families.adm_sp_id) is the
+ * voter's OLD sp_id gets the new one too.
  */
 export async function PATCH(request: NextRequest) {
   if (!isValidSession(request.cookies.get(COOKIE)?.value)) return unauthorized()
@@ -197,23 +197,17 @@ export async function PATCH(request: NextRequest) {
       .eq('id', voterId)
     if (updateError) throw updateError
 
-    // Families that use the voter's old SP on their card
+    // Families that list this voter as a family member and use the voter's
+    // old SP on their card
     let familiesUpdated = 0
     if (oldSpId !== null) {
-      const [{ data: asSpouse, error: e1 }, { data: asMember, error: e2 }] = await Promise.all([
-        db
-          .from('families')
-          .select('id')
-          .or(`husband_id.eq.${voterId},wife_id.eq.${voterId}`),
-        db.from('family_members').select('family_id').eq('voter_id', voterId)
-      ])
-      if (e1) throw e1
+      const { data: asMember, error: e2 } = await db
+        .from('family_members')
+        .select('family_id')
+        .eq('voter_id', voterId)
       if (e2) throw e2
       const familyIds = [
-        ...new Set([
-          ...(asSpouse ?? []).map((f) => Number(f.id)),
-          ...(asMember ?? []).map((m) => Number(m.family_id))
-        ])
+        ...new Set((asMember ?? []).map((m) => Number(m.family_id)))
       ].filter((id) => Number.isInteger(id))
 
       if (familyIds.length > 0) {
