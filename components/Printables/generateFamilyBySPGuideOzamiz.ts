@@ -10,6 +10,9 @@ const formatName = (last?: string, first?: string, middle?: string) => {
   return [last?.trim(), rest].filter(Boolean).join(', ')
 }
 
+/** Drops the "(M)" marker some stored names carry after the name. */
+const cleanName = (name: string) => name.replace(/\s*\(M\)/gi, '').trim()
+
 /** The replacement SP's name when the SP was replaced, else the SP's own. */
 const admSpName = (p: any) =>
   formatName(
@@ -155,7 +158,7 @@ export const generateFamilyBySPGuideOzamiz = async (
       // SP header row (bold, no number)
       tableRows.push({
         iterator: 'SP',
-        name: label.toUpperCase(),
+        name: cleanName(label).toUpperCase(),
         members: '',
         signature: '',
         ap: iterator,
@@ -173,13 +176,15 @@ export const generateFamilyBySPGuideOzamiz = async (
       if (!head || head.trim().toUpperCase() === 'UNKNOWN') return
 
       const memberList: string[] = []
-      if (husband) memberList.push(husband.toUpperCase())
-      if (wife) memberList.push(wife.toUpperCase())
-      members.forEach((m: any) => memberList.push(m.fullname.toUpperCase()))
+      if (husband) memberList.push(cleanName(husband).toUpperCase())
+      if (wife) memberList.push(cleanName(wife).toUpperCase())
+      members.forEach((m: any) =>
+        memberList.push(cleanName(m.fullname).toUpperCase())
+      )
 
       tableRows.push({
         iterator,
-        name: head.toUpperCase(),
+        name: cleanName(head).toUpperCase(),
         members: memberList.join('\n'),
         signature: '',
         ap: iterator,
