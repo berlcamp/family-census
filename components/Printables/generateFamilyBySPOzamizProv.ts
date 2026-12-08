@@ -47,7 +47,6 @@ export const generateFamilyBySPOzamizProv = async (
       )
       .eq('barangay', locationName)
       .eq('address', locationAddress)
-      .not('sp_id', 'is', null) // <-- exclude households with no SP
       .order('sp_id', { ascending: true })
       .order('id', { ascending: true })
       .range(from, to)
@@ -69,12 +68,15 @@ export const generateFamilyBySPOzamizProv = async (
   // Group households by SP name
   const spGroups: Record<string, any[]> = {}
   households.forEach((h: any) => {
-    const spName = h.service_providers?.name?.trim() || 'UNASSIGNED'
+    const spName = h.service_providers?.name?.trim() || '' // '' = no SP
     if (!spGroups[spName]) spGroups[spName] = []
     spGroups[spName].push(h)
   })
 
-  const spNames = Object.keys(spGroups).sort((a, b) => a.localeCompare(b))
+  // SPs alphabetically; households without an SP come last
+  const spNames = Object.keys(spGroups).sort((a, b) =>
+    a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)
+  )
   const tableRows: any[] = []
   let iterator = 1
 
