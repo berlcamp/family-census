@@ -2,6 +2,7 @@
 import { supabase } from '@/lib/supabase/client'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { fetchAllRows } from './fetchAllRows'
 
 export const generateFamilyBySPOzamizProv = async (
   locationName: string,
@@ -10,40 +11,43 @@ export const generateFamilyBySPOzamizProv = async (
   if (!locationName) return
 
   // Fetch households with SP info
-  const { data: households, error } = await supabase
-    .from('households')
-    .select(
-      `
-      id,
-      sp_id,
-      service_providers (
+  const { data: households, error } = await fetchAllRows<any>((from, to) =>
+    supabase
+      .from('households')
+      .select(
+        `
         id,
-        name
-      ),
-      families (
-        id,
-        all_nr,
-        husband_name,
-        wife_name,
-        is_husband_ap_member,
-        is_wife_ap_member,
-        asenso_husband,
-        asenso_wife,
-        family_members (
-          fullname,
-          is_ap_member,
-          asenso,
-          relation,
-          is_registered
+        sp_id,
+        service_providers (
+          id,
+          name
+        ),
+        families (
+          id,
+          all_nr,
+          husband_name,
+          wife_name,
+          is_husband_ap_member,
+          is_wife_ap_member,
+          asenso_husband,
+          asenso_wife,
+          family_members (
+            fullname,
+            is_ap_member,
+            asenso,
+            relation,
+            is_registered
+          )
         )
+      `
       )
-    `
-    )
-    .eq('barangay', locationName)
-    .eq('address', locationAddress)
-    .not('sp_id', 'is', null) // <-- exclude households with no SP
-    .order('sp_id', { ascending: true })
-    .order('id', { ascending: true })
+      .eq('barangay', locationName)
+      .eq('address', locationAddress)
+      .not('sp_id', 'is', null) // <-- exclude households with no SP
+      .order('sp_id', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+  )
 
   if (error || !households) {
     console.error(error)
