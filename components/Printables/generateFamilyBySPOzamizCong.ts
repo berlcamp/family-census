@@ -28,14 +28,18 @@ export const generateFamilyBySPOzamizCong = async (
           all_nr,
           husband_name,
           wife_name,
+          husband_id,
+          wife_id,
           is_husband_ap_member,
           is_wife_ap_member,
           asenso_husband,
           asenso_wife,
+          for_checking,
           family_members (
             fullname,
             is_ap_member,
             asenso,
+            voter_id,
             relation,
             is_registered
           )
@@ -83,7 +87,7 @@ export const generateFamilyBySPOzamizCong = async (
       const families = h.families || []
       families.forEach((f: any) => {
         // 1. Skip if all_nr is true
-        if (f.all_nr === true) return
+        if (f.all_nr === true || f.for_checking === true) return
 
         // 2. Determine AP-membership using SQL-equivalent logic
         const hasApHusband = f.is_husband_ap_member === true
@@ -101,11 +105,8 @@ export const generateFamilyBySPOzamizCong = async (
         const husband = f.husband_name?.trim() || ''
         const wife = f.wife_name?.trim() || ''
 
-        const head =
-          husband ||
-          wife ||
-          f.family_members?.find((m: any) => m.fullname)?.fullname ||
-          null
+        const firstMember = f.family_members?.find((m: any) => m.fullname)
+        const head = husband || wife || firstMember?.fullname || null
 
         // 4. Skip unknown heads
         if (!head || head.trim().toUpperCase() === 'UNKNOWN') return
@@ -124,17 +125,16 @@ export const generateFamilyBySPOzamizCong = async (
       const wife = f.wife_name?.trim() || null
       const members = f.family_members || []
 
-      const head = husband || wife || members[0]?.fullname || null
-      if (!head || head.trim().toUpperCase() === 'UNKNOWN') return
-
       const memberList: string[] = []
       if (husband) memberList.push(husband.toUpperCase())
       if (wife) memberList.push(wife.toUpperCase())
-      members.forEach((m: any) => memberList.push(m.fullname.toUpperCase()))
+      members.forEach((m: any) => {
+        if (m.fullname) memberList.push(m.fullname.toUpperCase())
+      })
 
       tableRows.push({
         iterator,
-        name: head.toUpperCase(),
+        name: f.head.toUpperCase(),
         members: memberList.join('\n'),
         signature: '',
         ap: iterator,
