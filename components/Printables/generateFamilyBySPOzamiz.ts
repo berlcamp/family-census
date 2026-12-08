@@ -314,5 +314,5 @@ export const generateFamilyBySPOzamiz = async (
     doc.text(text, pageWidth / 2 - textWidth / 2, footerY)
   }
 
-  doc.save(`${locationName}.pdf`)
+  doc.save(`${locationName}-Ozamiz.pdf`)
 }

@@ -204,5 +204,5 @@ export const generateFamilyBySPOzamizCong = async (
     doc.text(text, pageWidth / 2 - textWidth / 2, footerY)
   }
 
-  doc.save(`${locationName}.pdf`)
+  doc.save(`${locationName}-hor.pdf`)
 }
