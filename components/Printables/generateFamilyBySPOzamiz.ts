@@ -2,6 +2,7 @@
 import { supabase } from '@/lib/supabase/client'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { pdfText } from './pdfText'
 import { fetchAllRows } from './fetchAllRows'
 
 export const generateFamilyBySPOzamiz = async (
@@ -140,8 +141,8 @@ export const generateFamilyBySPOzamiz = async (
 
       tableRows.push({
         iterator,
-        name: mark(f.head, f.headIsAp),
-        members: memberList.join('\n'),
+        name: pdfText(mark(f.head, f.headIsAp)),
+        members: pdfText(memberList.join('\n')),
         signature: '',
         ap: iterator,
         isSP: false
