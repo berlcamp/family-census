@@ -65,18 +65,9 @@ export const generateFamilyBySPOzamizProv = async (
   })
   doc.setFontSize(10)
 
-  // Group households by SP name
-  const spGroups: Record<string, any[]> = {}
-  households.forEach((h: any) => {
-    const spName = h.service_providers?.name?.trim() || '' // '' = no SP
-    if (!spGroups[spName]) spGroups[spName] = []
-    spGroups[spName].push(h)
-  })
-
-  // SPs alphabetically; households without an SP come last
-  const spNames = Object.keys(spGroups).sort((a, b) =>
-    a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)
-  )
+  // One list for the whole barangay (not grouped by SP), sorted by Head of Family
+  const spGroups: Record<string, any[]> = { all: households }
+  const spNames = ['all']
   const tableRows: any[] = []
   let iterator = 1
 
@@ -119,7 +110,9 @@ export const generateFamilyBySPOzamizProv = async (
     // Skip SP if it has no families
     if (sortedFamilies.length === 0) return
 
-    sortedFamilies.sort((a, b) => a.head.localeCompare(b.head))
+    sortedFamilies.sort((a, b) =>
+      a.head.trim().toUpperCase().localeCompare(b.head.trim().toUpperCase())
+    )
 
     sortedFamilies.forEach((f: any) => {
       const husband = f.husband_name?.trim() || null
