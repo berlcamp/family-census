@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase/client'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { fetchAllRows } from './fetchAllRows'
+import { AR_HEADER_ASPECT, AR_HEADER_JPG } from './ar-header'
 
 export const generateFamilyBySPOzamizProv = async (
   locationName: string,
@@ -143,52 +144,19 @@ export const generateFamilyBySPOzamizProv = async (
     })
   })
 
-  // AutoTable with footer (same as before).
+  // Header like district-families' AR: full-width banner + barangay label, on every page
+  const pageW = doc.internal.pageSize.getWidth()
+  const headerH = pageW * AR_HEADER_ASPECT
+  const titleCase = (s: string) =>
+    s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
+  const label = `Barangay ${titleCase(locationName)}, ${titleCase(locationAddress || '')}`
+  const labelY = headerH + 4
+  const top = labelY + 3
+
   autoTable(doc, {
-    startY: 14,
-    head: [
-      [
-        {
-          content: 'ACKNOWLEDGEMENT RECEIPT',
-          colSpan: 5,
-          styles: {
-            halign: 'center',
-            cellPadding: 0,
-            lineWidth: 0,
-            fontStyle: 'bold',
-            fontSize: 10
-          }
-        }
-      ],
-      [
-        {
-          content: `${locationName}, ${locationAddress}, MISAMIS OCCIDENTAL`,
-          colSpan: 5,
-          styles: {
-            halign: 'center',
-            cellPadding: 0,
-            lineWidth: 0,
-            fontSize: 9
-          }
-        }
-      ],
-      [
-        {
-          content: 'Activity: _________________________',
-          colSpan: 5,
-          styles: { halign: 'left', lineWidth: 0, fontSize: 9 }
-        }
-      ],
-      [
-        {
-          content: 'Date: _________________________',
-          colSpan: 5,
-          styles: { halign: 'left', lineWidth: 0, fontSize: 9 }
-        }
-      ],
-      ['#', 'Head of Family', 'Members', 'Signature', '#']
-    ],
-    margin: { top: 14, bottom: 30 },
+    startY: top,
+    head: [['#', 'Head of Family', 'Members', 'Signature', '#']],
+    margin: { top, bottom: 30 },
     body: tableRows.map((r) => [
       r.iterator,
       r.name,
@@ -206,6 +174,7 @@ export const generateFamilyBySPOzamizProv = async (
     },
     columnStyles: { 2: { cellWidth: 70 }, 3: { cellWidth: 50 } },
     didParseCell: function (data) {
+      if (data.section !== 'body') return
       const row = tableRows[data.row.index]
       if (!row.isSP && data.column.index === 2) data.cell.styles.fontSize = 7
     },
@@ -217,6 +186,12 @@ export const generateFamilyBySPOzamizProv = async (
       fontStyle: 'bold'
     },
     didDrawPage: function () {
+      doc.addImage(AR_HEADER_JPG, 'JPEG', 0, 0, pageW, headerH, 'ar-header', 'FAST')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(11)
+      doc.text(label, 14, labelY) // left edge of the table (default 14 mm margin)
+      doc.setFont('helvetica', 'normal')
+
       const pageHeight = doc.internal.pageSize.getHeight()
       const margin = 14
       const footerY = pageHeight - 14
