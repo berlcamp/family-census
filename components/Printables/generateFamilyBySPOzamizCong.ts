@@ -2,6 +2,7 @@
 import { supabase } from '@/lib/supabase/client'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { AR_HEADER_ASPECT, AR_HEADER_JPG } from './ar-header'
 
 export const generateFamilyBySPOzamizCong = async (
   locationName: string,
@@ -139,59 +140,19 @@ export const generateFamilyBySPOzamizCong = async (
     })
   })
 
-  // AutoTable with footer (same as before)
+  // Header like district-families' AR: full-width banner + barangay label, on every page
+  const pageW = doc.internal.pageSize.getWidth()
+  const headerH = pageW * AR_HEADER_ASPECT
+  const titleCase = (s: string) =>
+    s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
+  const label = `Barangay ${titleCase(locationName)}, ${titleCase(locationAddress || '')}`
+  const labelY = headerH + 4
+  const top = labelY + 3
+
   autoTable(doc, {
-    startY: 14,
-    head: [
-      [
-        {
-          content: ' ', // placeholder, we will override in didDrawCell
-          colSpan: 5,
-          styles: { halign: 'center', cellPadding: 0, lineWidth: 0 }
-        }
-      ],
-      [
-        {
-          content: 'LIST OF BENEFICIARIES',
-          colSpan: 5,
-          styles: {
-            halign: 'center',
-            lineWidth: 0,
-            fontStyle: 'bold',
-            fontSize: 10,
-            cellPadding: { top: 5, bottom: 2, left: 0, right: 0 } // ↑ bigger top padding
-          }
-        }
-      ],
-      [
-        {
-          content: `BARANGAY ${locationName} FAMILIES`,
-          colSpan: 5,
-          styles: {
-            halign: 'center',
-            cellPadding: 0,
-            lineWidth: 0,
-            fontSize: 9
-          }
-        }
-      ],
-      [
-        {
-          content:
-            'This is to acknowledge the receipt of the Pamaskong Handog 2026 food packs.',
-          colSpan: 5,
-          styles: {
-            halign: 'left',
-            lineWidth: 0,
-            fontSize: 9,
-            fontStyle: 'italic',
-            cellPadding: { top: 5, bottom: 2, left: 0, right: 0 } // ↑ bigger top padding
-          }
-        }
-      ],
-      ['#', 'Head of Family', 'Members', 'Signature', '#']
-    ],
-    margin: { top: 10, bottom: 15 },
+    startY: top,
+    head: [['#', 'Head of Family', 'Members', 'Signature', '#']],
+    margin: { top, bottom: 15 },
     body: tableRows.map((r) => [
       r.iterator,
       r.name,
@@ -208,10 +169,6 @@ export const generateFamilyBySPOzamizCong = async (
       fillColor: false
     },
     columnStyles: { 2: { cellWidth: 70 }, 3: { cellWidth: 50 } },
-    // didParseCell: function (data) {
-    //   const row = tableRows[data.row.index]
-    //   if (!row.isSP && data.column.index === 2) data.cell.styles.fontSize = 7
-    // },
     headStyles: {
       lineColor: [0, 0, 0],
       lineWidth: 0.2,
@@ -220,78 +177,11 @@ export const generateFamilyBySPOzamizCong = async (
       fontStyle: 'bold'
     },
     didDrawPage: function () {
-      // const pageHeight = doc.internal.pageSize.getHeight()
-      // const margin = 14
-      // const footerY = pageHeight - 14
-      // doc.setFontSize(9)
-      // doc.text('Certified True and Correct:', margin, footerY - 11)
-      // doc.text('PGMO PH FOCAL PERSON', margin + 10, footerY)
-      // doc.line(margin, footerY - 3, 80, footerY - 3)
-      // const pageWidth = doc.internal.pageSize.getWidth()
-      // const rightX = pageWidth - 80
-      // doc.text('BARANGAY CAPTAIN', rightX + 10, footerY)
-      // doc.line(rightX, footerY - 3, pageWidth - margin, footerY - 3)
-    },
-    didDrawCell: function (data) {
-      if (data.row.index === 0 && data.section === 'head') {
-        const cell = data.cell
-        const centerX = cell.x + cell.width / 2
-        const centerY = cell.y + cell.height / 2 + 3
-
-        // Part 1: "Pamas"
-        doc.setFont('helvetica', 'bold')
-        doc.setFontSize(10)
-        const text1 = 'Pamas'
-        const w1 = doc.getTextWidth(text1)
-
-        // Part 2a: "CONG "
-        doc.setFontSize(14)
-        const text2a = 'CONG '
-        const w2a = doc.getTextWidth(text2a)
-
-        // Part 2b: "H"
-        doc.setFontSize(10)
-        const text2b = 'H'
-        const w2b = doc.getTextWidth(text2b)
-
-        // Part 2c: "ANDO"
-        doc.setFontSize(14)
-        const text2c = 'ANDO'
-        const w2c = doc.getTextWidth(text2c)
-
-        // Part 3: "2024"
-        doc.setFontSize(10)
-        const text3 = 'g 2025'
-        const w3 = doc.getTextWidth(text3)
-
-        // Total width for centering
-        const totalWidth = w1 + w2a + w2b + w2c + w3
-        let x = centerX - totalWidth / 2
-
-        // Draw "Pamas"
-        doc.setFontSize(10)
-        doc.text(text1, x, centerY)
-        x += w1
-
-        // Draw "CONG "
-        doc.setFontSize(14)
-        doc.text(text2a, x, centerY)
-        x += w2a
-
-        // Draw "H"
-        doc.setFontSize(10)
-        doc.text(text2b, x, centerY)
-        x += w2b
-
-        // Draw "ANDO"
-        doc.setFontSize(14)
-        doc.text(text2c, x, centerY)
-        x += w2c
-
-        // Draw "2024"
-        doc.setFontSize(10)
-        doc.text(text3, x, centerY)
-      }
+      doc.addImage(AR_HEADER_JPG, 'JPEG', 0, 0, pageW, headerH, 'ar-header', 'FAST')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(11)
+      doc.text(label, 14, labelY) // left edge of the table (default 14 mm margin)
+      doc.setFont('helvetica', 'normal')
     }
   })
 
