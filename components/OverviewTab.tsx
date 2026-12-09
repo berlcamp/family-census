@@ -22,6 +22,7 @@ import { generateFamilyBySPGuideOzamiz } from './Printables/generateFamilyBySPGu
 import { generateFamilyBySPOzamiz } from './Printables/generateFamilyBySPOzamiz'
 import { generateFamilyBySPOzamizCong } from './Printables/generateFamilyBySPOzamizCong'
 import { generateFamilyBySPOzamizProv } from './Printables/generateFamilyBySPOzamizProv'
+import { generateFamilyPlain } from './Printables/generateFamilyPlain'
 import { Button } from './ui/button'
 
 const COLORS = [
@@ -274,6 +275,15 @@ export const OverviewTab = () => {
                         size="xs"
                       >
                         AR (Ozamiz)
+                      </Button>
+                      <Button
+                        onClick={() =>
+                          generateFamilyPlain(location?.name, location?.address)
+                        }
+                        variant="outline"
+                        size="xs"
+                      >
+                        Plain Family
                       </Button>
                       <Button
                         onClick={() =>
