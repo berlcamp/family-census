@@ -139,8 +139,7 @@ export const generateFamilyBySPOzamizCong = async (
         members: pdfText(memberList.join('\n')),
         signature: '',
         ap: iterator,
-        isSP: false,
-        printLast: f.lastRank > 0
+        isSP: false
       })
       iterator++
     })
@@ -155,51 +154,41 @@ export const generateFamilyBySPOzamizCong = async (
   const labelY = headerH + 4
   const top = labelY + 3
 
-  const drawTable = (rows: any[]) =>
-    autoTable(doc, {
-      startY: top,
-      head: [['#', 'Head of Family', 'Members', 'Signature', '#']],
-      margin: { top, bottom: 15 },
-      body: rows.map((r) => [
-        r.iterator,
-        r.name,
-        r.members,
-        r.signature,
-        r.ap
-      ]),
-      theme: 'plain',
-      styles: {
-        lineColor: [0, 0, 0],
-        lineWidth: 0.2,
-        fontSize: 9,
-        cellPadding: 2,
-        fillColor: false
-      },
-      columnStyles: { 2: { cellWidth: 70 }, 3: { cellWidth: 50 } },
-      headStyles: {
-        lineColor: [0, 0, 0],
-        lineWidth: 0.2,
-        fillColor: false,
-        cellPadding: 1,
-        fontStyle: 'bold'
-      },
-      didDrawPage: function () {
-        doc.addImage(AR_HEADER_JPG, 'JPEG', 0, 0, pageW, headerH, 'ar-header', 'FAST')
-        doc.setFont('helvetica', 'bold')
-        doc.setFontSize(11)
-        doc.text(label, 14, labelY) // left edge of the table (default 14 mm margin)
-        doc.setFont('helvetica', 'normal')
-      }
-    })
-
-  // Print-last households go on their own last page
-  const normalRows = tableRows.filter((r) => !r.printLast)
-  const lastRows = tableRows.filter((r) => r.printLast)
-  drawTable(normalRows)
-  if (lastRows.length > 0) {
-    if (normalRows.length > 0) doc.addPage()
-    drawTable(lastRows)
-  }
+  autoTable(doc, {
+    startY: top,
+    head: [['#', 'Head of Family', 'Members', 'Signature', '#']],
+    margin: { top, bottom: 15 },
+    body: tableRows.map((r) => [
+      r.iterator,
+      r.name,
+      r.members,
+      r.signature,
+      r.ap
+    ]),
+    theme: 'plain',
+    styles: {
+      lineColor: [0, 0, 0],
+      lineWidth: 0.2,
+      fontSize: 9,
+      cellPadding: 2,
+      fillColor: false
+    },
+    columnStyles: { 2: { cellWidth: 70 }, 3: { cellWidth: 50 } },
+    headStyles: {
+      lineColor: [0, 0, 0],
+      lineWidth: 0.2,
+      fillColor: false,
+      cellPadding: 1,
+      fontStyle: 'bold'
+    },
+    didDrawPage: function () {
+      doc.addImage(AR_HEADER_JPG, 'JPEG', 0, 0, pageW, headerH, 'ar-header', 'FAST')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(11)
+      doc.text(label, 14, labelY) // left edge of the table (default 14 mm margin)
+      doc.setFont('helvetica', 'normal')
+    }
+  })
 
   // Add page numbers AFTER table generation
   const pageCount = doc.getNumberOfPages()
