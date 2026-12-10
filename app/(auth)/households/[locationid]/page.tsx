@@ -269,7 +269,8 @@ export default function HouseholdsPage() {
       ...(family.family_members?.map((m) => m.voter_id) ?? [])
     ].filter(Boolean) // remove null/undefined
 
-    if (voterIdsToCheck.length) {
+    // The owner may save someone who is already in another family.
+    if (voterIdsToCheck.length && !isOwner(user?.email)) {
       // Check against families table (husband_id, wife_id)
       const { data: existingFamilies, error: familiesErr } = await supabase
         .from('families')

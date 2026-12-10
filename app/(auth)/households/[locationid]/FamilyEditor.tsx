@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
-import { isOzamiz } from '@/lib/constants'
+import { isOwner, isOzamiz } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { useAppSelector } from '@/lib/redux/hook'
 import OwnerMark from '@/components/OwnerMark'
@@ -200,6 +200,8 @@ export default function FamilyEditor({
   onDirtyChange?: (dirty: boolean) => void
 }) {
   const location = useAppSelector((s) => s.location.selectedLocation)
+  const user = useAppSelector((s) => s.user.user)
+  const allowDuplicates = isOwner(user?.email)
   const showAsenso = !isOzamiz(location?.address)
   const voters = useBarangayVoters(true, location?.address, location?.name)
 
@@ -237,7 +239,10 @@ export default function FamilyEditor({
 
   const addMember = (p: VoterOption) => {
     const name = p.fullname.trim().toLowerCase()
-    if (members.some((m) => m.fullname.trim().toLowerCase() === name)) {
+    if (
+      !allowDuplicates &&
+      members.some((m) => m.fullname.trim().toLowerCase() === name)
+    ) {
       toast.error(`${p.fullname} is already a member of this family.`)
       return
     }
