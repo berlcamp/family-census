@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase/client'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { pdfText } from './pdfText'
+import { printLastRank } from './printLastHouseholds'
 import { fetchAllRows } from './fetchAllRows'
 import { AR_HEADER_ASPECT, AR_HEADER_JPG } from './ar-header'
 
@@ -79,6 +80,7 @@ export const generateFamilyBySPOzamizCong = async (
     const sortedFamilies: any[] = []
     spHouseholds.forEach((h) => {
       const families = h.families || []
+      const lastRank = printLastRank(h.id)
       families.forEach((f: any) => {
         // 1. Skip if all_nr is true
         if (f.all_nr === true || f.for_checking === true) return
@@ -93,7 +95,8 @@ export const generateFamilyBySPOzamizCong = async (
         const isApFamily = hasApHusband || hasApWife || hasApMember
 
         //  Only push families that have at least one AP member
-        if (!isApFamily) return
+        // (print-last households are always included)
+        if (!isApFamily && !lastRank) return
 
         // 3. Determine family head
         const husband = f.husband_name?.trim() || ''
@@ -105,15 +108,17 @@ export const generateFamilyBySPOzamizCong = async (
         // 4. Skip unknown heads
         if (!head || head.trim().toUpperCase() === 'UNKNOWN') return
 
-        sortedFamilies.push({ ...f, head })
+        sortedFamilies.push({ ...f, head, lastRank })
       })
     })
 
     // Skip SP if it has no families
     if (sortedFamilies.length === 0) return
 
-    sortedFamilies.sort((a, b) =>
-      a.head.trim().toUpperCase().localeCompare(b.head.trim().toUpperCase())
+    sortedFamilies.sort(
+      (a, b) =>
+        a.lastRank - b.lastRank ||
+        a.head.trim().toUpperCase().localeCompare(b.head.trim().toUpperCase())
     )
 
     sortedFamilies.forEach((f: any) => {
