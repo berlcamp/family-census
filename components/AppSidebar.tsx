@@ -1,4 +1,4 @@
-import { BadgeCheck, BarChart, ClipboardCheck, CogIcon, FileCheck2, FileSpreadsheet, HeartHandshake, Home, ListChecks, Users } from 'lucide-react'
+import { BadgeCheck, BarChart, CogIcon, FileCheck2, FileSpreadsheet, HeartHandshake, Home, ListChecks, Users } from 'lucide-react'
 import { isOwner, userManagementScope } from '@/lib/constants'
 
 import {
@@ -88,12 +88,6 @@ export function AppSidebar() {
             mark: 'red' as const,
             url: '/ap-review',
             icon: ListChecks
-          },
-          {
-            title: 'For Checking',
-            mark: 'red' as const,
-            url: '/for-checking',
-            icon: ClipboardCheck
           },
           {
             title: 'Reports',
