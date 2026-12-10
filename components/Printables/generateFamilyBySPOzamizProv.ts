@@ -138,101 +138,112 @@ export const generateFamilyBySPOzamizProv = async (
         members: pdfText(memberList.join('\n')),
         signature: '',
         ap: iterator,
-        isSP: false
+        isSP: false,
+        printLast: f.lastRank > 0
       })
       iterator++
     })
   })
 
   // AutoTable with footer (same as before).
-  autoTable(doc, {
-    startY: 14,
-    head: [
-      [
-        {
-          content: 'ACKNOWLEDGEMENT RECEIPT',
-          colSpan: 5,
-          styles: {
-            halign: 'center',
-            cellPadding: 0,
-            lineWidth: 0,
-            fontStyle: 'bold',
-            fontSize: 10
+  const drawTable = (rows: any[]) =>
+    autoTable(doc, {
+      startY: 14,
+      head: [
+        [
+          {
+            content: 'ACKNOWLEDGEMENT RECEIPT',
+            colSpan: 5,
+            styles: {
+              halign: 'center',
+              cellPadding: 0,
+              lineWidth: 0,
+              fontStyle: 'bold',
+              fontSize: 10
+            }
           }
-        }
-      ],
-      [
-        {
-          content: `${locationName}, ${locationAddress}, MISAMIS OCCIDENTAL`,
-          colSpan: 5,
-          styles: {
-            halign: 'center',
-            cellPadding: 0,
-            lineWidth: 0,
-            fontSize: 9
+        ],
+        [
+          {
+            content: `${locationName}, ${locationAddress}, MISAMIS OCCIDENTAL`,
+            colSpan: 5,
+            styles: {
+              halign: 'center',
+              cellPadding: 0,
+              lineWidth: 0,
+              fontSize: 9
+            }
           }
-        }
+        ],
+        [
+          {
+            content: 'Activity: _________________________',
+            colSpan: 5,
+            styles: { halign: 'left', lineWidth: 0, fontSize: 9 }
+          }
+        ],
+        [
+          {
+            content: 'Date: _________________________',
+            colSpan: 5,
+            styles: { halign: 'left', lineWidth: 0, fontSize: 9 }
+          }
+        ],
+        ['#', 'Head of Family', 'Members', 'Signature', '#']
       ],
-      [
-        {
-          content: 'Activity: _________________________',
-          colSpan: 5,
-          styles: { halign: 'left', lineWidth: 0, fontSize: 9 }
-        }
-      ],
-      [
-        {
-          content: 'Date: _________________________',
-          colSpan: 5,
-          styles: { halign: 'left', lineWidth: 0, fontSize: 9 }
-        }
-      ],
-      ['#', 'Head of Family', 'Members', 'Signature', '#']
-    ],
-    margin: { top: 14, bottom: 30 },
-    body: tableRows.map((r) => [
-      r.iterator,
-      r.name,
-      r.members,
-      r.signature,
-      r.ap
-    ]),
-    theme: 'plain',
-    styles: {
-      lineColor: [0, 0, 0],
-      lineWidth: 0.2,
-      fontSize: 9,
-      cellPadding: 2,
-      fillColor: false
-    },
-    columnStyles: { 2: { cellWidth: 70 }, 3: { cellWidth: 50 } },
-    didParseCell: function (data) {
-      const row = tableRows[data.row.index]
-      if (!row.isSP && data.column.index === 2) data.cell.styles.fontSize = 7
-    },
-    headStyles: {
-      lineColor: [0, 0, 0],
-      lineWidth: 0.2,
-      fillColor: false,
-      cellPadding: 1,
-      fontStyle: 'bold'
-    },
-    didDrawPage: function () {
-      const pageHeight = doc.internal.pageSize.getHeight()
-      const margin = 14
-      const footerY = pageHeight - 14
+      margin: { top: 14, bottom: 30 },
+      body: rows.map((r) => [
+        r.iterator,
+        r.name,
+        r.members,
+        r.signature,
+        r.ap
+      ]),
+      theme: 'plain',
+      styles: {
+        lineColor: [0, 0, 0],
+        lineWidth: 0.2,
+        fontSize: 9,
+        cellPadding: 2,
+        fillColor: false
+      },
+      columnStyles: { 2: { cellWidth: 70 }, 3: { cellWidth: 50 } },
+      didParseCell: function (data) {
+        const row = tableRows[data.row.index]
+        if (!row.isSP && data.column.index === 2) data.cell.styles.fontSize = 7
+      },
+      headStyles: {
+        lineColor: [0, 0, 0],
+        lineWidth: 0.2,
+        fillColor: false,
+        cellPadding: 1,
+        fontStyle: 'bold'
+      },
+      didDrawPage: function () {
+        const pageHeight = doc.internal.pageSize.getHeight()
+        const margin = 14
+        const footerY = pageHeight - 14
 
-      doc.setFontSize(9)
-      doc.text('Certified True and Correct:', margin, footerY - 11)
-      doc.text('PGMO PH FOCAL PERSON', margin + 10, footerY)
-      doc.line(margin, footerY - 3, 80, footerY - 3)
+        doc.setFontSize(9)
+        doc.text('Certified True and Correct:', margin, footerY - 11)
+        doc.text('PGMO PH FOCAL PERSON', margin + 10, footerY)
+        doc.line(margin, footerY - 3, 80, footerY - 3)
 
-      const pageWidth = doc.internal.pageSize.getWidth()
-      const rightX = pageWidth - 80
-      doc.text('BARANGAY CAPTAIN', rightX + 10, footerY)
-      doc.line(rightX, footerY - 3, pageWidth - margin, footerY - 3)
-    }
-  })
+        const pageWidth = doc.internal.pageSize.getWidth()
+        const rightX = pageWidth - 80
+        doc.text('BARANGAY CAPTAIN', rightX + 10, footerY)
+        doc.line(rightX, footerY - 3, pageWidth - margin, footerY - 3)
+      }
+    })
+
+  // Print-last households go on their own last page
+  const normalRows = tableRows.filter((r) => !r.printLast)
+  const lastRows = tableRows.filter((r) => r.printLast)
+  drawTable(normalRows)
+  if (lastRows.length > 0) {
+    if (normalRows.length > 0) doc.addPage()
+    drawTable(lastRows)
+  }
 
   // Add page numbers AFTER table generation
   const pageCount = doc.getNumberOfPages()

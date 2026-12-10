@@ -1,8 +1,9 @@
-// Households always printed at the end of the AR (Ozamiz, Prov, Cong) PDFs, in
-// this order, even when no one in the family is an AP member.
+// Households printed on their own last page of the AR (Ozamiz, Prov, Cong) PDFs,
+// in this order, even when no one in the family is an AP member.
 const PRINT_LAST_HOUSEHOLD_IDS = [
   167448, // MANINGCOL - Engr Rito
-  167449 // MANINGCOL - Mam Carol
+  167449, // MANINGCOL - Mam Carol
+  167450 // AGUADA - HSO Staff
 ]
 
 /** 0 = normal household; 1, 2, ... = position at the end of the list. */
