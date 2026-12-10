@@ -191,7 +191,7 @@ export const generateFamilyBySPOzamizProv = async (
         ],
         ['#', 'Head of Family', 'Members', 'Signature', '#']
       ],
-      margin: { top: 14, bottom: 30 },
+      margin: { top: 14, bottom: 15 },
       body: rows.map((r) => [
         r.iterator,
         r.name,
@@ -218,21 +218,6 @@ export const generateFamilyBySPOzamizProv = async (
         fillColor: false,
         cellPadding: 1,
         fontStyle: 'bold'
-      },
-      didDrawPage: function () {
-        const pageHeight = doc.internal.pageSize.getHeight()
-        const margin = 14
-        const footerY = pageHeight - 14
-
-        doc.setFontSize(9)
-        doc.text('Certified True and Correct:', margin, footerY - 11)
-        doc.text('PGMO PH FOCAL PERSON', margin + 10, footerY)
-        doc.line(margin, footerY - 3, 80, footerY - 3)
-
-        const pageWidth = doc.internal.pageSize.getWidth()
-        const rightX = pageWidth - 80
-        doc.text('BARANGAY CAPTAIN', rightX + 10, footerY)
-        doc.line(rightX, footerY - 3, pageWidth - margin, footerY - 3)
       }
     })
 
