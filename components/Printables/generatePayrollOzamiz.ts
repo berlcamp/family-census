@@ -19,6 +19,7 @@ const TOTAL_H = 19.5
 const SIGN_H = 90 // Certified / Approved box, on the last page
 // Most rows that still leave room for the total row and signatories
 const LAST_PAGE_ROWS = Math.floor((BODY_H - TOTAL_H - SIGN_H) / ROW_H)
+const AMOUNT = 1000 // pesos per family
 const THIN = 0.5
 const MEDIUM = 1.25
 
@@ -95,13 +96,17 @@ export const generatePayrollOzamiz = async (
 
   const address = pdfText(`${locationName}, ${locationAddress}`.toUpperCase())
 
-  // Total row (blank, filled in by hand) and signatories, on the last page only
+  // Total row and signatories, on the last page only
   const drawSignatories = (top: number) => {
     let y = top
     doc.setLineWidth(MEDIUM)
     doc.rect(left, y, WIDTH, TOTAL_H)
     line(x.amount, y, x.amount, y + TOTAL_H, MEDIUM)
     line(x.no2, y, x.no2, y + TOTAL_H, MEDIUM)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    const total = (families.length * AMOUNT).toLocaleString('en-US')
+    center(total, x.amount, COLS.amount, y + TOTAL_H - 5)
     y += TOTAL_H
     doc.rect(left, y, WIDTH, SIGN_H)
     doc.setFont('times', 'normal')
@@ -141,6 +146,8 @@ export const generatePayrollOzamiz = async (
     doc.text(name, x.name + 3, ty)
     fit(address, COLS.address - 6, 11)
     center(address, x.address, COLS.address, ty)
+    doc.setFontSize(12)
+    center(AMOUNT.toLocaleString('en-US'), x.amount, COLS.amount, ty)
 
     colXs.forEach((cx) =>
       line(cx, y, cx, y + ROW_H, cx === left || cx === right ? MEDIUM : THIN)
