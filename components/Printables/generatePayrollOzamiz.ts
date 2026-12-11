@@ -11,9 +11,9 @@ const TOP = 25.5
 const BAND_H = 66.75 // logos, LGU and "Certified correct." lines
 const HEAD_H = 20
 const ROW_H = 20.1
-const ROWS_PER_PAGE = 18
+const ROWS_PER_PAGE = 18 // leaves room for the box below a full last page
 const TOTAL_H = 19.5
-const SIGN_H = 90 // Certified / Approved box, on every page
+const SIGN_H = 90 // Certified / Approved box, on the last page
 const THIN = 0.5
 const MEDIUM = 1.25
 
@@ -90,8 +90,8 @@ export const generatePayrollOzamiz = async (
 
   const address = pdfText(`${locationName}, ${locationAddress}`.toUpperCase())
 
-  // Total row (blank, filled in by hand) and signatories, at the end of every page
-  const drawPageFooter = (top: number) => {
+  // Total row (blank, filled in by hand) and signatories, on the last page only
+  const drawSignatories = (top: number) => {
     let y = top
     doc.setLineWidth(MEDIUM)
     doc.rect(left, y, WIDTH, TOTAL_H)
@@ -113,7 +113,6 @@ export const generatePayrollOzamiz = async (
   let y = tableTop
   families.forEach((f, i) => {
     if (i > 0 && i % ROWS_PER_PAGE === 0) {
-      drawPageFooter(y)
       doc.addPage()
       drawPageHeader()
       y = tableTop
@@ -136,7 +135,7 @@ export const generatePayrollOzamiz = async (
     y += ROW_H
     line(left, y, right, y, THIN)
   })
-  drawPageFooter(y)
+  drawSignatories(y)
 
   doc.save(`${locationName}-payroll.pdf`)
 }
