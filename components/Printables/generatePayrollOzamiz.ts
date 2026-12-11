@@ -10,10 +10,15 @@ const WIDTH = Object.values(COLS).reduce((a, b) => a + b, 0)
 const TOP = 25.5
 const BAND_H = 66.75 // logos, LGU and "Certified correct." lines
 const HEAD_H = 20
-const ROW_H = 20.1
-const ROWS_PER_PAGE = 18 // leaves room for the box below a full last page
+const BOTTOM = 18
+const ROWS_PER_PAGE = 18
+// Rows as tall as possible: row 18 ends at the bottom margin
+const BODY_H = PAGE[0] - TOP - BAND_H - HEAD_H - BOTTOM
+const ROW_H = BODY_H / ROWS_PER_PAGE
 const TOTAL_H = 19.5
 const SIGN_H = 90 // Certified / Approved box, on the last page
+// Most rows that still leave room for the total row and signatories
+const LAST_PAGE_ROWS = Math.floor((BODY_H - TOTAL_H - SIGN_H) / ROW_H)
 const THIN = 0.5
 const MEDIUM = 1.25
 
@@ -111,13 +116,21 @@ export const generatePayrollOzamiz = async (
 
   drawPageHeader()
   let y = tableTop
+  // If the last page is too full for the signatories, its last names move to one
+  // more page with them, so the signatories are never alone on a page.
+  const lastPageStart =
+    Math.floor((families.length - 1) / ROWS_PER_PAGE) * ROWS_PER_PAGE
+  const extraBreak =
+    families.length - lastPageStart > LAST_PAGE_ROWS
+      ? lastPageStart + LAST_PAGE_ROWS
+      : -1
   families.forEach((f, i) => {
-    if (i > 0 && i % ROWS_PER_PAGE === 0) {
+    if (i > 0 && (i % ROWS_PER_PAGE === 0 || i === extraBreak)) {
       doc.addPage()
       drawPageHeader()
       y = tableTop
     }
-    const ty = y + ROW_H - 6
+    const ty = y + ROW_H / 2 + 4
     doc.setFont('times', 'normal')
     doc.setFontSize(11)
     center(String(i + 1), x.no, COLS.no, ty)
