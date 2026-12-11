@@ -1,22 +1,19 @@
 import jsPDF from 'jspdf'
 import { fetchOzamizProvFamilies } from './fetchOzamizProvFamilies'
-import {
-  ASENSO_LOGO_PNG,
-  BAGONG_PILIPINAS_LOGO_JPG,
-  PGMO_LOGO_PNG
-} from './payroll-logos'
+import { BAGONG_PILIPINAS_LOGO, FIVE_MS_LOGO, SEAL_LOGO } from './payroll-logos'
 import { pdfText } from './pdfText'
 
-// Layout copied from "PGMO Payroll Format.xlsx" (A4 landscape), in points.
-const COLS = { no: 30, name: 198.75, address: 194.25, amount: 101.25, no2: 33.75, sign: 196.5 }
+// Layout based on "PGMO Payroll Format.xlsx", in points. Folio (8.5" x 13") landscape.
+const PAGE: [number, number] = [612, 936]
+const COLS = { no: 34, name: 226, address: 222, amount: 114, no2: 38, sign: 226 }
 const WIDTH = Object.values(COLS).reduce((a, b) => a + b, 0)
 const TOP = 25.5
 const BAND_H = 66.75 // logos, LGU and "Certified correct." lines
-const HEAD_H = 39.75
+const HEAD_H = 20
 const ROW_H = 20.1
-const ROWS_PER_PAGE = 21
+const ROWS_PER_PAGE = 18
 const TOTAL_H = 19.5
-const SIGN_H = 129.75 // Certified / Approved box
+const SIGN_H = 90 // Certified / Approved box, on every page
 const THIN = 0.5
 const MEDIUM = 1.25
 
@@ -30,7 +27,7 @@ export const generatePayrollOzamiz = async (
   const families = await fetchOzamizProvFamilies(locationName, locationAddress)
   if (!families) return
 
-  const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' })
+  const doc = new jsPDF({ unit: 'pt', format: PAGE, orientation: 'landscape' })
   const left = (doc.internal.pageSize.getWidth() - WIDTH) / 2
   const right = left + WIDTH
   const x = {
@@ -57,14 +54,17 @@ export const generatePayrollOzamiz = async (
   }
 
   const drawPageHeader = () => {
-    doc.addImage(PGMO_LOGO_PNG, 'PNG', x.no2 + 5.3, TOP + 6, 63.7, 50.25, 'pgmo', 'FAST')
-    doc.addImage(ASENSO_LOGO_PNG, 'PNG', x.sign + 39.75, TOP + 6.75, 61.5, 51, 'asenso', 'FAST')
-    doc.addImage(
-      BAGONG_PILIPINAS_LOGO_JPG, 'JPEG', x.sign + 108.75, TOP + 4.5, 69.75, 53.25, 'bagong', 'FAST'
-    )
+    // Three logos, same height, spread over the last two columns
+    const logoH = 56
+    const slot = (right - x.no2) / 3
+    ;[SEAL_LOGO, FIVE_MS_LOGO, BAGONG_PILIPINAS_LOGO].forEach((logo, i) => {
+      const w = logoH * logo.aspect
+      const lx = x.no2 + slot * i + (slot - w) / 2
+      doc.addImage(logo.jpg, 'JPEG', lx, TOP + 5, w, logoH, `logo${i}`, 'FAST')
+    })
     doc.setFont('times', 'bold')
     doc.setFontSize(12)
-    doc.text('LGU : MISAMIS OCCIDENTAL', left + 3, TOP + 46)
+    doc.text('OZAMIZ CITY : MISAMIS OCCIDENTAL', left + 3, TOP + 46)
     doc.setFont('times', 'normal')
     doc.setFontSize(11)
     doc.text('Certified correct.', left + 3, TOP + 62)
@@ -90,10 +90,30 @@ export const generatePayrollOzamiz = async (
 
   const address = pdfText(`${locationName}, ${locationAddress}`.toUpperCase())
 
+  // Total row (blank, filled in by hand) and signatories, at the end of every page
+  const drawPageFooter = (top: number) => {
+    let y = top
+    doc.setLineWidth(MEDIUM)
+    doc.rect(left, y, WIDTH, TOTAL_H)
+    line(x.amount, y, x.amount, y + TOTAL_H, MEDIUM)
+    line(x.no2, y, x.no2, y + TOTAL_H, MEDIUM)
+    y += TOTAL_H
+    doc.rect(left, y, WIDTH, SIGN_H)
+    doc.setFont('times', 'normal')
+    doc.setFontSize(12)
+    doc.text('Certified:', left + 3, y + 12)
+    doc.text('Approved:', x.no2 + 3, y + 12)
+    center('Provincial Governor', x.no2, COLS.no2 + COLS.sign, y + SIGN_H - 5)
+    doc.setFont('times', 'bold')
+    doc.setFontSize(14)
+    center('ATTY. HENRY S. OAMINAL', x.no2, COLS.no2 + COLS.sign, y + SIGN_H - 21)
+  }
+
   drawPageHeader()
   let y = tableTop
   families.forEach((f, i) => {
     if (i > 0 && i % ROWS_PER_PAGE === 0) {
+      drawPageFooter(y)
       doc.addPage()
       drawPageHeader()
       y = tableTop
@@ -116,28 +136,7 @@ export const generatePayrollOzamiz = async (
     y += ROW_H
     line(left, y, right, y, THIN)
   })
-
-  // Total row (blank, filled in by hand) and signatories, kept together
-  const bottom = doc.internal.pageSize.getHeight() - TOP
-  if (y + TOTAL_H + SIGN_H > bottom) {
-    doc.addPage()
-    drawPageHeader()
-    y = tableTop
-  }
-  doc.setLineWidth(MEDIUM)
-  doc.rect(left, y, WIDTH, TOTAL_H)
-  line(x.amount, y, x.amount, y + TOTAL_H, MEDIUM)
-  line(x.no2, y, x.no2, y + TOTAL_H, MEDIUM)
-  y += TOTAL_H
-  doc.rect(left, y, WIDTH, SIGN_H)
-  doc.setFont('times', 'normal')
-  doc.setFontSize(12)
-  doc.text('Certified:', left + 3, y + 12)
-  doc.text('Approved:', x.no2 + 3, y + 12)
-  center('Provincial Governor', x.no2, COLS.no2 + COLS.sign, y + SIGN_H - 5)
-  doc.setFont('times', 'bold')
-  doc.setFontSize(14)
-  center('ATTY. HENRY S. OAMINAL', x.no2, COLS.no2 + COLS.sign, y + SIGN_H - 21)
+  drawPageFooter(y)
 
   doc.save(`${locationName}-payroll.pdf`)
 }
