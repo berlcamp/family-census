@@ -23,6 +23,7 @@ import { generateFamilyBySPOzamiz } from './Printables/generateFamilyBySPOzamiz'
 import { generateFamilyBySPOzamizCong } from './Printables/generateFamilyBySPOzamizCong'
 import { generateFamilyBySPOzamizProv } from './Printables/generateFamilyBySPOzamizProv'
 import { generateFamilyPlain } from './Printables/generateFamilyPlain'
+import { generatePayrollOzamiz } from './Printables/generatePayrollOzamiz'
 import { Button } from './ui/button'
 
 const COLORS = [
@@ -309,6 +310,21 @@ export const OverviewTab = () => {
                       >
                         AR (Ozamiz Cong)
                       </Button>
+                      {location.address.trim().toUpperCase() ===
+                        'OZAMIZ CITY' && (
+                        <Button
+                          onClick={() =>
+                            generatePayrollOzamiz(
+                              location?.name,
+                              location?.address
+                            )
+                          }
+                          variant="outline"
+                          size="xs"
+                        >
+                          Payroll
+                        </Button>
+                      )}
                       {/* families.adm_sp_id is filled for Ozamiz City only */}
                       {location.address.trim().toUpperCase() ===
                         'OZAMIZ CITY' && (

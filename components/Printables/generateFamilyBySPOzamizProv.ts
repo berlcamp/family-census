@@ -1,10 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { supabase } from '@/lib/supabase/client'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { pdfText } from './pdfText'
-import { printLastRank } from './printLastHouseholds'
-import { fetchAllRows } from './fetchAllRows'
+import { fetchOzamizProvFamilies } from './fetchOzamizProvFamilies'
 
 export const generateFamilyBySPOzamizProv = async (
   locationName: string,
@@ -12,52 +10,9 @@ export const generateFamilyBySPOzamizProv = async (
 ) => {
   if (!locationName) return
 
-  // Fetch households with SP info
-  const { data: households, error } = await fetchAllRows<any>((from, to) =>
-    supabase
-      .from('households')
-      .select(
-        `
-        id,
-        sp_id,
-        service_providers (
-          id,
-          name
-        ),
-        families (
-          id,
-          all_nr,
-          husband_name,
-          wife_name,
-          husband_id,
-          wife_id,
-          is_husband_ap_member,
-          is_wife_ap_member,
-          asenso_husband,
-          asenso_wife,
-          for_checking,
-          family_members (
-            fullname,
-            is_ap_member,
-            asenso,
-            voter_id,
-            relation,
-            is_registered
-          )
-        )
-      `
-      )
-      .eq('barangay', locationName)
-      .eq('address', locationAddress)
-      .order('sp_id', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, to)
-  )
-
-  if (error || !households) {
-    console.error(error)
-    return
-  }
+  // Same list as the Payroll PDF: one list per barangay, sorted by Head of Family
+  const families = await fetchOzamizProvFamilies(locationName, locationAddress)
+  if (!families) return
 
   const doc = new jsPDF({
     unit: 'mm',
@@ -67,81 +22,30 @@ export const generateFamilyBySPOzamizProv = async (
   })
   doc.setFontSize(10)
 
-  // One list for the whole barangay (not grouped by SP), sorted by Head of Family
-  const spGroups: Record<string, any[]> = { all: households }
-  const spNames = ['all']
   const tableRows: any[] = []
   let iterator = 1
 
-  spNames.forEach((spName) => {
-    const spHouseholds = spGroups[spName]
+  families.forEach((f: any) => {
+    const husband = f.husband_name?.trim() || null
+    const wife = f.wife_name?.trim() || null
+    const members = f.family_members || []
 
-    const sortedFamilies: any[] = []
-    spHouseholds.forEach((h) => {
-      const families = h.families || []
-      const lastRank = printLastRank(h.id)
-      families.forEach((f: any) => {
-        // 1. Skip if all_nr is true
-        if (f.all_nr === true || f.for_checking === true) return
-
-        // 2. Determine AP-membership using SQL-equivalent logic
-        const hasApHusband = f.is_husband_ap_member === true
-        const hasApWife = f.is_wife_ap_member === true
-        const hasApMember =
-          Array.isArray(f.family_members) &&
-          f.family_members.some((m: any) => m.is_ap_member === true)
-
-        const isApFamily = hasApHusband || hasApWife || hasApMember
-
-        //  Only push families that have at least one AP member
-        // (print-last households are always included)
-        if (!isApFamily && !lastRank) return
-
-        // 3. Determine family head
-        const husband = f.husband_name?.trim() || ''
-        const wife = f.wife_name?.trim() || ''
-
-        const firstMember = f.family_members?.find((m: any) => m.fullname)
-        const head = husband || wife || firstMember?.fullname || null
-
-        // 4. Skip unknown heads
-        if (!head || head.trim().toUpperCase() === 'UNKNOWN') return
-
-        sortedFamilies.push({ ...f, head, lastRank })
-      })
+    const memberList: string[] = []
+    if (husband) memberList.push(husband.toUpperCase())
+    if (wife) memberList.push(wife.toUpperCase())
+    members.forEach((m: any) => {
+      if (m.fullname) memberList.push(m.fullname.toUpperCase())
     })
 
-    // Skip SP if it has no families
-    if (sortedFamilies.length === 0) return
-
-    sortedFamilies.sort(
-      (a, b) =>
-        a.lastRank - b.lastRank ||
-        a.head.trim().toUpperCase().localeCompare(b.head.trim().toUpperCase())
-    )
-
-    sortedFamilies.forEach((f: any) => {
-      const husband = f.husband_name?.trim() || null
-      const wife = f.wife_name?.trim() || null
-      const members = f.family_members || []
-
-      const memberList: string[] = []
-      if (husband) memberList.push(husband.toUpperCase())
-      if (wife) memberList.push(wife.toUpperCase())
-      members.forEach((m: any) => {
-        if (m.fullname) memberList.push(m.fullname.toUpperCase())
-      })
-
-      tableRows.push({
-        iterator,
-        name: pdfText(f.head.toUpperCase()),
-        members: pdfText(memberList.join('\n')),
-        signature: '',
-        ap: iterator,
-        isSP: false
-      })
-      iterator++
+    tableRows.push({
+      iterator,
+      name: pdfText(f.head.toUpperCase()),
+      members: pdfText(memberList.join('\n')),
+      signature: '',
+      ap: iterator,
+      isSP: false
     })
+    iterator++
   })
 
   // AutoTable with footer (same as before).
