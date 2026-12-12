@@ -19,6 +19,7 @@ export const fetchOzamizProvFamilies = async (
         `
         id,
         sp_id,
+        purok,
         service_providers (
           id,
           name
@@ -89,7 +90,7 @@ export const fetchOzamizProvFamilies = async (
       // 4. Skip unknown heads
       if (!head || head.trim().toUpperCase() === 'UNKNOWN') return
 
-      sortedFamilies.push({ ...f, head, lastRank })
+      sortedFamilies.push({ ...f, head, lastRank, purok: h.purok })
     })
   })
 

@@ -300,6 +300,19 @@ export const OverviewTab = () => {
                       </Button>
                       <Button
                         onClick={() =>
+                          generateFamilyBySPOzamizProv(
+                            location?.name,
+                            location?.address,
+                            Array.isArray(location?.purok) ? location.purok : []
+                          )
+                        }
+                        variant="outline"
+                        size="xs"
+                      >
+                        AR Ozamiz Prov (by purok)
+                      </Button>
+                      <Button
+                        onClick={() =>
                           generateFamilyBySPOzamizCong(
                             location?.name,
                             location?.address
